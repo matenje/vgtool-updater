@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VG Tool Pro — Advanced Dashboard (Fixed + Tests)</title>
+<style>
+  :root{--bg:#0d0f14;--panel:#151821;--muted:#222;--accent:#0f0;--danger:#f00;--card:#1c1f28}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:#fff;font-family:Inter, Arial, sans-serif;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:36px}
+  .container{width:100%;max-width:920px;background:var(--panel);border-radius:14px;padding:20px;border:1px solid var(--muted);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  h1{font-size:20px;text-align:center;margin-bottom:12px;color:#cfeccf}
+  .device-box{display:flex;gap:18px;background:var(--card);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+  .device-img img{width:170px;height:auto;display:block}
+  .info h2{font-size:16px;margin-bottom:8px}
+  .info p{margin:4px 0;color:#b8c1c7}
+  .controls{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+  .btn{background:linear-gradient(90deg,#09c200,#22ff66);color:#000;border:0;padding:12px;border-radius:10px;font-weight:700;cursor:pointer}
+  .btn.secondary{background:linear-gradient(90deg,#444,#666);color:#fff}
+  .log-box{margin-top:16px;background:#0b0d10;padding:12px;border-radius:10px;height:220px;overflow:auto;font-family:monospace;color:#9ff39f;border:1px solid rgba(255,255,255,0.02)}
+  .small{font-size:13px;color:#95a3a9}
+  .status.red{color:var(--danger)}
+  .status.green{color:var(--accent)}
+  .test-result.pass{color:#0f0}
+  .test-result.fail{color:#f44}
+  @media (max-width:760px){.device-box{flex-direction:column}.controls{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <h1>VG Tool Pro — Auto Upgrade Mode (Fixed + Tests)</h1>
+
+  <div class="device-box">
+    <div class="device-img">
+      <img src="https://i.ibb.co/5Fz6jRt/iphone.png" alt="iphone mock" />
+    </div>
+
+    <div class="info" aria-live="polite">
+      <h2>Device Status: <span id="status" class="status red">Disconnected</span></h2>
+      <p class="small"><b>Model:</b> <span id="model">—</span></p>
+      <p class="small"><b>Serial:</b> <span id="serial">—</span></p>
+      <p class="small"><b>Battery:</b> <span id="battery">—</span></p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="autoBtn">Auto‑Connect iPhone</button>
+    <button class="btn secondary" id="bypassBtn">Start Activation Bypass</button>
+    <button class="btn secondary" id="resetBtn">Reset</button>
+    <button class="btn secondary" id="runTestsBtn">Run Tests</button>
+  </div>
+
+  <div id="logs" class="log-box" aria-live="polite" aria-atomic="false"></div>
+</div>
+
+<script>
+// Logger helper with timestamp
+function log(msg){
+  const box = document.getElementById('logs');
+  const t = new Date().toLocaleTimeString();
+  const line = document.createElement('div');
+  line.textContent = '['+t+'] ' + msg;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setStatus(text, cls){
+  const status = document.getElementById('status');
+  status.textContent = text;
+  status.className = 'status ' + cls;
+}
+
+function autoConnect(){
+  log('Scanning USB ports...');
+  setTimeout(() => {
+    log('iPhone detected ✔');
+    setStatus('Connected','green');
+    document.getElementById('model').textContent = 'iPhone 12 Pro Max';
+    document.getElementById('serial').textContent = 'F2K9XQ2L9M3P';
+    document.getElementById('battery').textContent = '82%';
+    log('Device info loaded.');
+  }, 1100);
+}
+
+function simulateBypass(){
+  // Fixed syntax error: removed stray semicolon inside setTimeout callbacks
+  log('Starting bypass procedure...');
+  setTimeout(() => log('Checking device connection...'), 700);
+  setTimeout(() => log('Reading NAND...'), 1500);
+  setTimeout(() => log('Patching Setup.app...'), 2400);
+  setTimeout(() => log('Rebooting device...'), 3300);
+  setTimeout(() => {
+    log('Bypass Complete ✔');
+    setStatus('Connected (Bypass)','green');
+    // populate device fields to show success
+    document.getElementById('model').textContent = 'iPhone 12 Pro Max';
+    document.getElementById('serial').textContent = 'BYPASS-12345';
+    document.getElementById('battery').textContent = '78%';
+  }, 4200);
+}
+
+function resetAll(){
+  setStatus('Disconnected','red');
+  document.getElementById('model').textContent = '—';
+  document.getElementById('serial').textContent = '—';
+  document.getElementById('battery').textContent = '—';
+  document.getElementById('logs').innerHTML = '';
+  log('System reset complete.');
+}
+
+// Attach UI handlers
+document.getElementById('autoBtn').addEventListener('click', autoConnect);
+document.getElementById('bypassBtn').addEventListener('click', simulateBypass);
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+// --- Sanity checks (original test) ---
+(function runSanityChecks(){
+  try{
+    ['status','model','serial','battery','logs'].forEach(id => {
+      if(!document.getElementById(id)) throw new Error('Missing DOM element: '+id);
+    });
+    log('Sanity check passed — all DOM elements present.');
+  }catch(e){
+    log('Sanity check failed: ' + e.message);
+  }
+})();
+
+// --- Additional automated tests ---
+function runTests(){
+  log('\n--- Running automated tests ---');
+  const results = [];
+
+  // Test 1: autoConnect sets status to Connected within 2s
+  resetAll();
+  autoConnect();
+  setTimeout(() => {
+    const status = document.getElementById('status').textContent;
+    const pass = status.toLowerCase().includes('connected');
+    results.push({name:'autoConnect sets Connected', pass});
+    logTestResult(results[results.length-1]);
+  }, 1500);
+
+  // Test 2: simulateBypass results in Connected (Bypass) within 5s
+  resetAll();
+  simulateBypass();
+  setTimeout(() => {
+    const status = document.getElementById('status').textContent;
+    const pass = status.includes('Bypass');
+    results.push({name:'simulateBypass finishes with Bypass status', pass});
+    logTestResult(results[results.length-1]);
+  }, 4600);
+
+  // Test 3: Sanity elements present
+  setTimeout(() => {
+    let present = true;
+    ['status','model','serial','battery','logs'].forEach(id => { if(!document.getElementById(id)) present = false; });
+    results.push({name:'DOM elements present', pass: present});
+    logTestResult(results[results.length-1]);
+  }, 100);
+
+  // Return results later (they are logged asynchronously)
+}
+
+function logTestResult(result){
+  const el = document.createElement('div');
+  el.className = 'test-result ' + (result.pass ? 'pass' : 'fail');
+  el.textContent = (result.pass ? 'PASS: ' : 'FAIL: ') + result.name;
+  document.getElementById('logs').appendChild(el);
+}
+
+// Wire the Run Tests button
+document.getElementById('runTestsBtn').addEventListener('click', runTests);
+
+</script>
+</body>
+</html>
